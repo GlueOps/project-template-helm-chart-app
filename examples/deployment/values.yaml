@@ -10,6 +10,11 @@ deployment:
     deploy.annotations.example.com/name: deploy
   labels:
     deploy.labels.example.com/name: deploy
+  # Deployment object metadata only (issue 532): never reaches the pod template.
+  workloadAnnotations:
+    reloader.stakater.com/auto: "true"
+  workloadLabels:
+    deploy.workload-labels.example.com/name: deploy
   replicas: 2
 
   serviceAccount:

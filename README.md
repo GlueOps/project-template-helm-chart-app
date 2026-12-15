@@ -276,9 +276,9 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | cronJob.jobs | string | `nil` | List of jobs to run |
 | customResources | string | `nil` | CustomResources configuration |
 | customResourcesMap | string | `nil` | Custom resource configuration via a map |
-| deployment | object | `{"affinity":{},"annotations":null,"containerPorts":null,"containerSecurityContext":null,"enabled":false,"envConfigMaps":null,"envMap":null,"envSecrets":null,"envVariables":null,"hostAliases":null,"imagePullSecrets":null,"initContainers":null,"labels":null,"lifecycle":null,"livenessProbe":null,"matchLabels":null,"nodeSelector":null,"readinessProbe":null,"replicas":1,"resources":{},"securityContext":null,"serviceAccount":{"enabled":false},"sidecar":null,"startupProbe":{},"strategy":"RollingUpdate","tolerations":null,"topologySpreadConstraints":null,"volumeMounts":null,"volumes":null}` | Deployment configuration |
+| deployment | object | `{"affinity":{},"annotations":null,"containerPorts":null,"containerSecurityContext":null,"enabled":false,"envConfigMaps":null,"envMap":null,"envSecrets":null,"envVariables":null,"hostAliases":null,"imagePullSecrets":null,"initContainers":null,"labels":null,"lifecycle":null,"livenessProbe":null,"matchLabels":null,"nodeSelector":null,"readinessProbe":null,"replicas":1,"resources":{},"securityContext":null,"serviceAccount":{"enabled":false},"sidecar":null,"startupProbe":{},"strategy":"RollingUpdate","tolerations":null,"topologySpreadConstraints":null,"volumeMounts":null,"volumes":null,"workloadAnnotations":null,"workloadLabels":null}` | Deployment configuration |
 | deployment.affinity | object | `{}` | Affinity rules for scheduling the pods |
-| deployment.annotations | string | `nil` | Annotations for the Deployment |
+| deployment.annotations | string | `nil` | Annotations for the Deployment's pod template (`spec.template.metadata.annotations`), e.g. Prometheus scrape or sidecar-injection settings. Changing them rolls the pods. For the Deployment object itself use `workloadAnnotations`. |
 | deployment.containerPorts | string | `nil` | Additional container ports |
 | deployment.containerSecurityContext | string | `nil` | Security context for the container |
 | deployment.enabled | bool | `false` | Whether to create a Deployment |
@@ -289,7 +289,7 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | deployment.hostAliases | string | `nil` | Host aliases for the pods |
 | deployment.imagePullSecrets | string | `nil` | Registry pull secret for this Deployment (overrides `image.pullSecrets`). `null` (default) inherits `image.pullSecrets`; `""` opts this Deployment out of pull secrets. Example: imagePullSecrets: my-registry-cred |
 | deployment.initContainers | string | `nil` | Init containers configuration |
-| deployment.labels | string | `nil` | Labels for the Deployment |
+| deployment.labels | string | `nil` | Labels for the Deployment's pod template (`spec.template.metadata.labels`). For the Deployment object itself use `workloadLabels`. |
 | deployment.lifecycle | string | `nil` | Lifecycle hooks |
 | deployment.livenessProbe | string | `nil` | Liveness probe configuration |
 | deployment.matchLabels | string | `nil` | Match labels for the StatefulSet |
@@ -307,6 +307,8 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | deployment.topologySpreadConstraints | string | `nil` | Topology spread constraints for scheduling the pods |
 | deployment.volumeMounts | string | `nil` | Volume mounts for the container |
 | deployment.volumes | string | `nil` | Volumes for the pod |
+| deployment.workloadAnnotations | string | `nil` | Annotations for the Deployment object itself (`metadata.annotations`), never the pod template, so setting them does not roll the pods. Map, or a list of `{key, value}` items. Example: `reloader.stakater.com/auto: "true"` lets Stakater Reloader restart this Deployment (and nothing else in the release) when a referenced ConfigMap or Secret changes. |
+| deployment.workloadLabels | string | `nil` | Labels for the Deployment object itself (`metadata.labels`), never the pod template or the selector. Map, or a list of `{key, value}` items. |
 | externalSecret | object | `{"enabled":false,"refreshInterval":"2s","secretStore":{"name":"vault-backend"},"secrets":null}` | External Secret configuration |
 | externalSecret.enabled | bool | `false` | Whether to create an External Secret |
 | externalSecret.refreshInterval | string | `"2s"` | RefreshInterval is the amount of time before the values reading again from the SecretStore provider |
@@ -359,9 +361,9 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | serviceAccount.annotations | string | `nil` | Annotations for the Service Account |
 | serviceAccount.create | bool | `false` | Whether to create a Service Account |
 | serviceAccount.labels | string | `nil` | Labels for the Service Account |
-| statefulSet | object | `{"affinity":{},"annotations":null,"containerPorts":null,"containerSecurityContext":null,"enabled":false,"envConfigMaps":null,"envMap":null,"envSecrets":null,"envVariables":null,"hostAliases":null,"imagePullSecrets":null,"initContainers":null,"labels":null,"lifecycle":null,"livenessProbe":null,"matchLabels":null,"nodeSelector":null,"readinessProbe":null,"resources":{},"securityContext":null,"serviceAccount":{"enabled":false},"sidecar":null,"startupProbe":{},"tolerations":null,"topologySpreadConstraints":null,"updateStrategy":"RollingUpdate","volumeClaimTemplates":null,"volumeMounts":null,"volumes":null}` | StatefulSet configuration |
+| statefulSet | object | `{"affinity":{},"annotations":null,"containerPorts":null,"containerSecurityContext":null,"enabled":false,"envConfigMaps":null,"envMap":null,"envSecrets":null,"envVariables":null,"hostAliases":null,"imagePullSecrets":null,"initContainers":null,"labels":null,"lifecycle":null,"livenessProbe":null,"matchLabels":null,"nodeSelector":null,"readinessProbe":null,"resources":{},"securityContext":null,"serviceAccount":{"enabled":false},"sidecar":null,"startupProbe":{},"tolerations":null,"topologySpreadConstraints":null,"updateStrategy":"RollingUpdate","volumeClaimTemplates":null,"volumeMounts":null,"volumes":null,"workloadAnnotations":null,"workloadLabels":null}` | StatefulSet configuration |
 | statefulSet.affinity | object | `{}` | Affinity rules for scheduling the pods |
-| statefulSet.annotations | string | `nil` | Annotations for the StatefulSet |
+| statefulSet.annotations | string | `nil` | Annotations for the StatefulSet's pod template (`spec.template.metadata.annotations`). Changing them rolls the pods. For the StatefulSet object itself use `workloadAnnotations`. |
 | statefulSet.containerPorts | string | `nil` | Additional container ports |
 | statefulSet.containerSecurityContext | string | `nil` | Security context for the container |
 | statefulSet.enabled | bool | `false` | Whether to create a StatefulSet |
@@ -372,7 +374,7 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | statefulSet.hostAliases | string | `nil` | Host aliases for the pods |
 | statefulSet.imagePullSecrets | string | `nil` | Registry pull secret for this StatefulSet (overrides `image.pullSecrets`). `null` (default) inherits `image.pullSecrets`; `""` opts this StatefulSet out of pull secrets. Example: imagePullSecrets: my-registry-cred |
 | statefulSet.initContainers | string | `nil` | Init containers configuration |
-| statefulSet.labels | string | `nil` | Labels for the StatefulSet |
+| statefulSet.labels | string | `nil` | Labels for the StatefulSet's pod template (`spec.template.metadata.labels`). For the StatefulSet object itself use `workloadLabels`. |
 | statefulSet.lifecycle | string | `nil` | Lifecycle hooks |
 | statefulSet.livenessProbe | string | `nil` | Liveness probe configuration |
 | statefulSet.matchLabels | string | `nil` | Match labels for the StatefulSet |
@@ -390,3 +392,5 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | statefulSet.volumeClaimTemplates | string | `nil` | Volume claim templates for the StatefulSet |
 | statefulSet.volumeMounts | string | `nil` | Volume mounts for the container |
 | statefulSet.volumes | string | `nil` | Volumes for the pod |
+| statefulSet.workloadAnnotations | string | `nil` | Annotations for the StatefulSet object itself (`metadata.annotations`), never the pod template, so setting them does not roll the pods. Map, or a list of `{key, value}` items. |
+| statefulSet.workloadLabels | string | `nil` | Labels for the StatefulSet object itself (`metadata.labels`), never the pod template or the selector. Map, or a list of `{key, value}` items. |

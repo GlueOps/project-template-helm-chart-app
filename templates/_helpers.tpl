@@ -145,6 +145,22 @@ Renders labels or annotations from either map or list format.
 {{- end -}}
 
 {{/*
+Workload-level labels or annotations: metadata of the Deployment/StatefulSet object
+itself, never the pod template (the pod template takes `<workload>.labels` /
+`<workload>.annotations`). Map or list form via chart.renderLabels. Null/absent renders
+nothing; any other kind fails with the values path and the workload name.
+Call with (dict "field" "<values path>" "resource" "<Kind>" "values" <value> "root" $).
+*/}}
+{{- define "chart.workloadMetadata" -}}
+{{- $kind := kindOf .values -}}
+{{- if or (eq $kind "map") (eq $kind "slice") -}}
+{{- include "chart.renderLabels" .values -}}
+{{- else if ne $kind "invalid" -}}
+{{- fail (printf "%s must be a map or a list of {key, value} items, got %s, for %s %s" .field (include "chart.valuesKind" .values) .resource (include "app.name" .root)) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Renders JobSpec fields shared between Job and CronJob.
 Accepts a dict with "global" (top-level job/cronJob values) and "job" (per-job values).
 Per-job values override global values (specific beats general).

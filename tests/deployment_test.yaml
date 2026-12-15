@@ -1782,3 +1782,175 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "image\\.args: every item must be a string \\(got map\\)"
+
+  # Issue 532: workload-level metadata lands on the Deployment object only, never on the pod
+  # template or the selector; the pod-template pair (deployment.annotations/labels) stays where it is.
+  - it: should render deployment.workloadAnnotations on Deployment metadata only when set in map format
+    chart:
+      version: 1.0.0
+    set:
+      deployment:
+        enabled: true
+        annotations:
+          prometheus.io/scrape: "true"
+        workloadAnnotations:
+          reloader.stakater.com/auto: "true"
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/chart: app-1.0.0
+            reloader.stakater.com/auto: "true"
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            glueops.dev/chart: app
+            prometheus.io/scrape: "true"
+
+  - it: should render deployment.workloadAnnotations on Deployment metadata only when set in list format
+    chart:
+      version: 1.0.0
+    set:
+      commonAnnotations:
+        anno: test
+      deployment:
+        enabled: true
+        workloadAnnotations:
+          - key: reloader.stakater.com/auto
+            value: "true"
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/chart: app-1.0.0
+            anno: test
+            reloader.stakater.com/auto: "true"
+      - notExists:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+
+  - it: should render deployment.workloadLabels on Deployment metadata only when set in map format
+    set:
+      deployment:
+        enabled: true
+        labels:
+          pod-only: "true"
+        workloadLabels:
+          workload-only: "true"
+    asserts:
+      - equal:
+          path: metadata.labels["workload-only"]
+          value: "true"
+      - notExists:
+          path: metadata.labels["pod-only"]
+      - equal:
+          path: spec.template.metadata.labels["pod-only"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.labels["workload-only"]
+      - notExists:
+          path: spec.selector.matchLabels["workload-only"]
+
+  - it: should render deployment.workloadLabels on Deployment metadata only when set in list format
+    set:
+      deployment:
+        enabled: true
+        workloadLabels:
+          - key: workload-only
+            value: "true"
+    asserts:
+      - equal:
+          path: metadata.labels["workload-only"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.labels["workload-only"]
+      - notExists:
+          path: spec.selector.matchLabels["workload-only"]
+
+  - it: should render nothing extra when deployment.workloadAnnotations and workloadLabels are empty maps
+    chart:
+      version: 1.0.0
+    set:
+      deployment:
+        enabled: true
+        workloadAnnotations: {}
+        workloadLabels: {}
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/chart: app-1.0.0
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            glueops.dev/chart: app
+
+  - it: should fail when deployment.workloadAnnotations is a string
+    set:
+      deployment:
+        enabled: true
+        workloadAnnotations: "reloader.stakater.com/auto=true"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'deployment.workloadAnnotations must be a map or a list.*got string, for Deployment example-app'
+
+  - it: should fail when deployment.workloadLabels is a string
+    set:
+      deployment:
+        enabled: true
+        workloadLabels: "team=a"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'deployment.workloadLabels must be a map or a list.*got string, for Deployment example-app'
+
+  # Regression (issue 532): workload metadata must not leak into the pod template under any chart version.
+  - it: pod template metadata is chart-version independent with workload metadata set (0.0.1)
+    chart:
+      version: 0.0.1
+    set:
+      appVersion: "1.2.3"
+      deployment:
+        enabled: true
+        annotations:
+          prometheus.io/scrape: "true"
+        workloadAnnotations:
+          reloader.stakater.com/auto: "true"
+        workloadLabels:
+          workload-only: "true"
+    asserts:
+      - equal:
+          path: spec.template.metadata
+          value:
+            labels:
+              app.kubernetes.io/name: example-app
+              app.kubernetes.io/instance: RELEASE-NAME
+              app.kubernetes.io/version: 1.2.3
+              app.kubernetes.io/managed-by: Helm
+            annotations:
+              glueops.dev/chart: app
+              prometheus.io/scrape: "true"
+
+  - it: pod template metadata is chart-version independent with workload metadata set (99.0.0)
+    chart:
+      version: 99.0.0
+    set:
+      appVersion: "1.2.3"
+      deployment:
+        enabled: true
+        annotations:
+          prometheus.io/scrape: "true"
+        workloadAnnotations:
+          reloader.stakater.com/auto: "true"
+        workloadLabels:
+          workload-only: "true"
+    asserts:
+      - equal:
+          path: spec.template.metadata
+          value:
+            labels:
+              app.kubernetes.io/name: example-app
+              app.kubernetes.io/instance: RELEASE-NAME
+              app.kubernetes.io/version: 1.2.3
+              app.kubernetes.io/managed-by: Helm
+            annotations:
+              glueops.dev/chart: app
+              prometheus.io/scrape: "true"

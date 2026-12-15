@@ -104,12 +104,25 @@ deployment:
   # `null` (default) inherits `image.pullSecrets`; `""` opts this Deployment out of pull secrets.
   # Example: imagePullSecrets: my-registry-cred
   imagePullSecrets: null
-  # -- Annotations for the Deployment
+  # -- Annotations for the Deployment's pod template (`spec.template.metadata.annotations`), e.g.
+  # Prometheus scrape or sidecar-injection settings. Changing them rolls the pods. For the
+  # Deployment object itself use `workloadAnnotations`.
   annotations:
     # deploy.annotations.example.com/name: deploy
-  # -- Labels for the Deployment
+  # -- Labels for the Deployment's pod template (`spec.template.metadata.labels`). For the
+  # Deployment object itself use `workloadLabels`.
   labels:
     # deploy.labels.example.com/name: deploy
+  # -- Annotations for the Deployment object itself (`metadata.annotations`), never the pod
+  # template, so setting them does not roll the pods. Map, or a list of `{key, value}` items.
+  # Example: `reloader.stakater.com/auto: "true"` lets Stakater Reloader restart this Deployment
+  # (and nothing else in the release) when a referenced ConfigMap or Secret changes.
+  workloadAnnotations:
+    # reloader.stakater.com/auto: "true"
+  # -- Labels for the Deployment object itself (`metadata.labels`), never the pod template or the
+  # selector. Map, or a list of `{key, value}` items.
+  workloadLabels:
+    # deploy.workload-labels.example.com/name: deploy
 
   # -- Number of replicas (ignored if .keda.enabled is true)
   replicas: 1
@@ -372,12 +385,22 @@ statefulSet:
   # `null` (default) inherits `image.pullSecrets`; `""` opts this StatefulSet out of pull secrets.
   # Example: imagePullSecrets: my-registry-cred
   imagePullSecrets: null
-  # -- Annotations for the StatefulSet
+  # -- Annotations for the StatefulSet's pod template (`spec.template.metadata.annotations`).
+  # Changing them rolls the pods. For the StatefulSet object itself use `workloadAnnotations`.
   annotations:
     # deploy.annotations.example.com/name: deploy
-  # -- Labels for the StatefulSet
+  # -- Labels for the StatefulSet's pod template (`spec.template.metadata.labels`). For the
+  # StatefulSet object itself use `workloadLabels`.
   labels:
     # deploy.labels.example.com/name: deploy
+  # -- Annotations for the StatefulSet object itself (`metadata.annotations`), never the pod
+  # template, so setting them does not roll the pods. Map, or a list of `{key, value}` items.
+  workloadAnnotations:
+    # reloader.stakater.com/auto: "true"
+  # -- Labels for the StatefulSet object itself (`metadata.labels`), never the pod template or the
+  # selector. Map, or a list of `{key, value}` items.
+  workloadLabels:
+    # sts.workload-labels.example.com/name: sts
 
   # -- Number of replicas for the StatefulSet
   # replicas: 1

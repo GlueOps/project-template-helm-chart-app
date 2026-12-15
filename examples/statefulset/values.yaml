@@ -13,6 +13,11 @@ statefulSet:
     deploy.annotations.example.com/name: deploy
   labels:
     deploy.labels.example.com/name: deploy
+  # StatefulSet object metadata only (issue 532): never reaches the pod template.
+  workloadAnnotations:
+    reloader.stakater.com/auto: "true"
+  workloadLabels:
+    sts.workload-labels.example.com/name: sts
   replicas: 2
 
   serviceAccount:

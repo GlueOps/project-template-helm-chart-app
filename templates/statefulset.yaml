@@ -7,8 +7,10 @@ metadata:
   namespace: {{ include "app.namespace" . }}
   labels:
     {{- include "chart.commonLabels" . | indent 4 }}
+    {{- include "chart.workloadMetadata" (dict "field" "statefulSet.workloadLabels" "resource" "StatefulSet" "values" .Values.statefulSet.workloadLabels "root" $) | indent 4 }}
   annotations:
     {{- include "chart.commonAnnotations" . | indent 4 }}
+    {{- include "chart.workloadMetadata" (dict "field" "statefulSet.workloadAnnotations" "resource" "StatefulSet" "values" .Values.statefulSet.workloadAnnotations "root" $) | indent 4 }}
 spec:
   selector:
     matchLabels:
