@@ -149,11 +149,58 @@ Workload-level labels or annotations: metadata of the Deployment/StatefulSet obj
 itself, never the pod template (the pod template takes `<workload>.labels` /
 `<workload>.annotations`). Map or list form via chart.renderLabels. Null/absent renders
 nothing; any other kind fails with the values path and the workload name.
-Call with (dict "field" "<values path>" "resource" "<Kind>" "values" <value> "root" $).
+Validated before rendering (every failure names the values path and the workload):
+  - list items must be maps with a non-empty string `key` and a scalar `value`
+  - map values must be scalars (string, number, bool)
+  - a key must not repeat within the list, nor collide with a key the same object already
+    gets from `reserved` (e.g. commonLabels / commonAnnotations / helm.sh/chart), which would
+    otherwise render a duplicate YAML key whose winner depends on the parser.
+Call with (dict "field" "<values path>" "resource" "<Kind>" "values" <value> "root" $
+               "reserved" (list "<template>" ...)); each reserved template renders the keys
+the object already carries and must be callable with $.
 */}}
 {{- define "chart.workloadMetadata" -}}
 {{- $kind := kindOf .values -}}
 {{- if or (eq $kind "map") (eq $kind "slice") -}}
+{{- $field := .field -}}
+{{- $resource := printf "%s %s" .resource (include "app.name" .root) -}}
+{{- $reserved := dict -}}
+{{- $root := .root -}}
+{{- range .reserved -}}
+{{- $reserved = merge $reserved (fromYaml (include . $root)) -}}
+{{- end -}}
+{{- $entries := list -}}
+{{- if eq $kind "slice" -}}
+{{- range $i, $item := .values -}}
+{{- if not (kindIs "map" $item) -}}
+{{- fail (printf "%s[%d] must be a map with key and value, got %s, for %s" $field $i (include "chart.valuesKind" $item) $resource) -}}
+{{- end -}}
+{{- if not (and (hasKey $item "key") (hasKey $item "value")) -}}
+{{- fail (printf "%s[%d] must have both key and value, for %s" $field $i $resource) -}}
+{{- end -}}
+{{- $entries = append $entries (dict "key" $item.key "value" $item.value) -}}
+{{- end -}}
+{{- else -}}
+{{- range $k, $v := .values -}}
+{{- $entries = append $entries (dict "key" $k "value" $v) -}}
+{{- end -}}
+{{- end -}}
+{{- $seen := dict -}}
+{{- range $entries -}}
+{{- if not (and (kindIs "string" .key) (trim .key)) -}}
+{{- fail (printf "%s has a key that is not a non-empty string, for %s" $field $resource) -}}
+{{- end -}}
+{{- if not (has (kindOf .value) (list "string" "bool" "int" "int64" "float64")) -}}
+{{- fail (printf "%s value for key %s must be a string, number or bool, got %s, for %s" $field .key (include "chart.valuesKind" .value) $resource) -}}
+{{- end -}}
+{{- if hasKey $seen .key -}}
+{{- fail (printf "%s sets key %s more than once, for %s" $field .key $resource) -}}
+{{- end -}}
+{{- if hasKey $reserved .key -}}
+{{- fail (printf "%s key %s collides with a key this %s already gets (commonLabels/commonAnnotations or a chart-managed key); remove it from one of them" $field .key $resource) -}}
+{{- end -}}
+{{- $_ := set $seen .key true -}}
+{{- end -}}
 {{- include "chart.renderLabels" .values -}}
 {{- else if ne $kind "invalid" -}}
 {{- fail (printf "%s must be a map or a list of {key, value} items, got %s, for %s %s" .field (include "chart.valuesKind" .values) .resource (include "app.name" .root)) -}}

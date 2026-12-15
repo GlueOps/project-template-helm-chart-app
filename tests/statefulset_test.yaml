@@ -399,3 +399,57 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: 'statefulSet.workloadLabels must be a map or a list.*got string, for StatefulSet example-app'
+
+  # Review follow-ups for issue 532.
+  - it: should render statefulSet.workloadLabels on StatefulSet metadata only when set in list format
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadLabels:
+          - key: workload-only
+            value: "true"
+    asserts:
+      - equal:
+          path: metadata.labels["workload-only"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.labels["workload-only"]
+      - notExists:
+          path: spec.selector.matchLabels["workload-only"]
+
+  - it: should fail when a statefulSet.workloadAnnotations value is a map
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadAnnotations:
+          nested:
+            a: 1
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadAnnotations value for key nested must be a string, number or bool, got map, for StatefulSet example-app'
+
+  - it: should fail when statefulSet.workloadAnnotations repeats a commonAnnotations key
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      commonAnnotations:
+        example.com/shared: "x"
+      statefulSet:
+        workloadAnnotations:
+          example.com/shared: "y"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadAnnotations key example.com/shared collides with a key this StatefulSet example-app already gets'
+
+  - it: should fail when statefulSet.workloadLabels sets a chart-managed label
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadLabels:
+          app.kubernetes.io/name: other
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadLabels key app.kubernetes.io/name collides with a key this StatefulSet example-app already gets'

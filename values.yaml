@@ -115,12 +115,16 @@ deployment:
     # deploy.labels.example.com/name: deploy
   # -- Annotations for the Deployment object itself (`metadata.annotations`), never the pod
   # template, so setting them does not roll the pods. Map, or a list of `{key, value}` items.
+  # Values must be strings, numbers or bools; a key that `commonAnnotations` or the chart already
+  # sets fails the render (it would be a duplicate YAML key).
   # Example: `reloader.stakater.com/auto: "true"` lets Stakater Reloader restart this Deployment
   # (and nothing else in the release) when a referenced ConfigMap or Secret changes.
   workloadAnnotations:
     # reloader.stakater.com/auto: "true"
   # -- Labels for the Deployment object itself (`metadata.labels`), never the pod template or the
-  # selector. Map, or a list of `{key, value}` items.
+  # selector. Map, or a list of `{key, value}` items. Values must be strings, numbers or bools; a key
+  # that `commonLabels` or the chart already sets (e.g. `app.kubernetes.io/name`) fails the render
+  # (it would be a duplicate YAML key).
   workloadLabels:
     # deploy.workload-labels.example.com/name: deploy
 
@@ -395,10 +399,14 @@ statefulSet:
     # deploy.labels.example.com/name: deploy
   # -- Annotations for the StatefulSet object itself (`metadata.annotations`), never the pod
   # template, so setting them does not roll the pods. Map, or a list of `{key, value}` items.
+  # Values must be strings, numbers or bools; a key that `commonAnnotations` or the chart already
+  # sets fails the render (it would be a duplicate YAML key).
   workloadAnnotations:
     # reloader.stakater.com/auto: "true"
   # -- Labels for the StatefulSet object itself (`metadata.labels`), never the pod template or the
-  # selector. Map, or a list of `{key, value}` items.
+  # selector. Map, or a list of `{key, value}` items. Values must be strings, numbers or bools; a key
+  # that `commonLabels` or the chart already sets (e.g. `app.kubernetes.io/name`) fails the render
+  # (it would be a duplicate YAML key).
   workloadLabels:
     # sts.workload-labels.example.com/name: sts
 
