@@ -8,9 +8,11 @@ metadata:
   labels:
     {{- include "chart.commonLabels" . | indent 4 }}
     {{- include "chart.deploymentLabels" . | indent 4 }}
+    {{- include "chart.workloadMetadata" (dict "field" "deployment.workloadLabels" "resource" "Deployment" "values" .Values.deployment.workloadLabels "root" $ "reserved" (list "chart.commonLabels" "chart.deploymentLabels")) | indent 4 }}
   annotations:
     {{- include "chart.commonAnnotations" . | indent 4 }}
     {{- include "chart.deploymentAnnotations" . | indent 4 }}
+    {{- include "chart.workloadMetadata" (dict "field" "deployment.workloadAnnotations" "resource" "Deployment" "values" .Values.deployment.workloadAnnotations "root" $ "reserved" (list "chart.commonAnnotations" "chart.deploymentAnnotations")) | indent 4 }}
 spec:
   selector:
     matchLabels:

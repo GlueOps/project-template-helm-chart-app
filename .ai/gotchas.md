@@ -6,7 +6,7 @@
 
 3. **`appLabels` vs `commonLabels`** — `appLabels` is for selectors (`matchLabels`), `commonLabels` is for metadata. Job and CronJob use `commonLabels` for metadata. Don't use `appLabels` for metadata — it's missing fields like `app.kubernetes.io/managed-by`. Pod templates use `podTemplateLabels` / `podTemplateAnnotations`, not the common helpers (see 9, 11).
 
-4. **Empty extension helpers** — `chart.deploymentLabels` and `chart.deploymentAnnotations` in `_helpers.tpl` are intentionally empty. They're override points for users. Don't delete them.
+4. **Empty extension helpers** — `chart.deploymentLabels` and `chart.deploymentAnnotations` in `_helpers.tpl` are intentionally empty. They're override points for users. Don't delete them. They are included only in the Deployment's own metadata (`templates/deployment.yaml`), not in `_podTemplate.tpl` (BREAKING for a wrapper chart that redefined them to stamp pod-template metadata: since the 532 change those pods lose it and roll once on upgrade; move it to `deployment.annotations`/`labels`): anything put there would otherwise land on the pods of every workload type. The values-driven way to annotate/label a Deployment or StatefulSet object is `<workload>.workloadAnnotations` / `<workload>.workloadLabels` (rendered by `chart.workloadMetadata`); `<workload>.annotations` / `<workload>.labels` go to the pod template.
 
 5. **`merge` arg order matters** — First arg is destination (mutated), subsequent args are sources (read-only). When merging into root context `$` inside a range loop, always `deepCopy` the destination to prevent cross-iteration pollution.
 

@@ -309,3 +309,147 @@ tests:
       - notMatchRegex:
           path: spec.template.metadata.annotations["glueops.dev/chart"]
           pattern: "[0-9]"
+
+  # Issue 532: workload-level metadata lands on the StatefulSet object only, never on the pod
+  # template or the selector; statefulSet.annotations/labels stay on the pod template.
+  - it: should render statefulSet.workloadAnnotations on StatefulSet metadata only when set in map format
+    chart:
+      version: 1.0.0
+    set:
+      statefulSet:
+        enabled: true
+        annotations:
+          prometheus.io/scrape: "true"
+        workloadAnnotations:
+          reloader.stakater.com/auto: "true"
+      deployment:
+        enabled: false
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/chart: app-1.0.0
+            reloader.stakater.com/auto: "true"
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            glueops.dev/chart: app
+            prometheus.io/scrape: "true"
+
+  - it: should render statefulSet.workloadAnnotations on StatefulSet metadata only when set in list format
+    set:
+      statefulSet:
+        enabled: true
+        workloadAnnotations:
+          - key: reloader.stakater.com/auto
+            value: "true"
+      deployment:
+        enabled: false
+    asserts:
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+
+  - it: should render statefulSet.workloadLabels on StatefulSet metadata only when set in map format
+    set:
+      statefulSet:
+        enabled: true
+        labels:
+          pod-only: "true"
+        workloadLabels:
+          workload-only: "true"
+      deployment:
+        enabled: false
+    asserts:
+      - equal:
+          path: metadata.labels["workload-only"]
+          value: "true"
+      - notExists:
+          path: metadata.labels["pod-only"]
+      - equal:
+          path: spec.template.metadata.labels["pod-only"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.labels["workload-only"]
+      - notExists:
+          path: spec.selector.matchLabels["workload-only"]
+
+  - it: should fail when statefulSet.workloadAnnotations is a string
+    set:
+      statefulSet:
+        enabled: true
+        workloadAnnotations: "reloader.stakater.com/auto=true"
+      deployment:
+        enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadAnnotations must be a map or a list.*got string, for StatefulSet example-app'
+
+  - it: should fail when statefulSet.workloadLabels is a string
+    set:
+      statefulSet:
+        enabled: true
+        workloadLabels: "team=a"
+      deployment:
+        enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadLabels must be a map or a list.*got string, for StatefulSet example-app'
+
+  # Review follow-ups for issue 532.
+  - it: should render statefulSet.workloadLabels on StatefulSet metadata only when set in list format
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadLabels:
+          - key: workload-only
+            value: "true"
+    asserts:
+      - equal:
+          path: metadata.labels["workload-only"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.labels["workload-only"]
+      - notExists:
+          path: spec.selector.matchLabels["workload-only"]
+
+  - it: should fail when a statefulSet.workloadAnnotations value is a map
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadAnnotations:
+          nested:
+            a: 1
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadAnnotations value for key nested must be a string, number or bool, got map, for StatefulSet example-app'
+
+  - it: should fail when statefulSet.workloadAnnotations repeats a commonAnnotations key
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      commonAnnotations:
+        example.com/shared: "x"
+      statefulSet:
+        workloadAnnotations:
+          example.com/shared: "y"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadAnnotations key example.com/shared collides with a key this StatefulSet example-app already gets'
+
+  - it: should fail when statefulSet.workloadLabels sets a chart-managed label
+    set:
+      deployment.enabled: false
+      statefulSet.enabled: true
+      statefulSet:
+        workloadLabels:
+          app.kubernetes.io/name: other
+    asserts:
+      - failedTemplate:
+          errorPattern: 'statefulSet.workloadLabels key app.kubernetes.io/name collides with a key this StatefulSet example-app already gets'

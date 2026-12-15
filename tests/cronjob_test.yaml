@@ -1370,3 +1370,30 @@ tests:
       - notMatchRegex:
           path: spec.jobTemplate.spec.template.metadata.annotations["glueops.dev/chart"]
           pattern: "[0-9]"
+
+  # Issue 532: Deployment workload metadata is scoped to the Deployment object; a CronJob in the
+  # same release (and its pod template) must not pick it up, or Reloader would re-run the job.
+  - it: should not render deployment.workloadAnnotations on a CronJob or its pod template
+    set:
+      deployment:
+        enabled: true
+        workloadAnnotations:
+          reloader.stakater.com/auto: "true"
+        workloadLabels:
+          workload-only: "true"
+      cronJob:
+        enabled: true
+        jobs:
+          nightly:
+            schedule: "0 3 * * *"
+    asserts:
+      - isKind:
+          of: CronJob
+      - notExists:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+      - notExists:
+          path: metadata.labels["workload-only"]
+      - notExists:
+          path: spec.jobTemplate.spec.template.metadata.annotations["reloader.stakater.com/auto"]
+      - notExists:
+          path: spec.jobTemplate.spec.template.metadata.labels["workload-only"]

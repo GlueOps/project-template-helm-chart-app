@@ -2,7 +2,6 @@
 metadata:
   labels:
     {{- include "chart.podTemplateLabels" .Root | indent 4 }}
-    {{- include "chart.deploymentLabels" .Root | indent 4 }}
     {{- if .matchLabels }}
     {{- toYaml .matchLabels | nindent 4 }}
     {{- end }}
@@ -18,7 +17,6 @@ metadata:
     {{- end }}
   annotations:
     {{- include "chart.podTemplateAnnotations" .Root | indent 4 }}
-    {{- include "chart.deploymentAnnotations" .Root | indent 4 }}
     {{- if .annotations }}
     {{- include "chart.renderLabels" .annotations | indent 4 }}
     {{- end }}
