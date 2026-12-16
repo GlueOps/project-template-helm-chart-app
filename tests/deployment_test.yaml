@@ -1782,3 +1782,37 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "image\\.args: every item must be a string \\(got map\\)"
+
+  - it: should render a templated persistentVolumeClaim.name as the pod volume claimName
+    release:
+      namespace: my-ns
+    set:
+      deployment:
+        enabled: true
+      persistentVolumeClaim:
+        enabled: true
+        name: '{{ .Release.Namespace }}-{{ include "app.name" . }}-data'
+        mountPath: /data
+        accessMode: ReadWriteOnce
+        storageSize: 1Gi
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].name
+          value: example-app-pvc
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: my-ns-example-app-data
+
+  - it: should default the pod volume claimName to <appName>-pvc when persistentVolumeClaim.name is unset
+    set:
+      deployment:
+        enabled: true
+      persistentVolumeClaim:
+        enabled: true
+        mountPath: /data
+        accessMode: ReadWriteOnce
+        storageSize: 1Gi
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: example-app-pvc

@@ -1085,7 +1085,7 @@ persistentVolumeClaim:
   #  "helm.sh/resource-policy": keep
   # -- Mount path for the persistentVolumeClaim
   # mountPath: "/mnt/test"
-  # -- Name of the persistentVolumeClaim
+  # -- Name of the persistentVolumeClaim (defaults to `<appName>-pvc`). Rendered with `tpl`, so it may reference the release namespace, e.g. `'{{ .Release.Namespace }}-data'`; the same rendered name is used for the pod's `claimName`.
   # name: ""
   # -- Access mode for the persistentVolumeClaim
   # accessMode: ReadWriteOnce
@@ -1105,7 +1105,7 @@ persistentVolumeClaim:
 ingress:
   # -- Whether to create an Ingress
   enabled: false
-  # -- Annotations for the Ingress
+  # -- Annotations for the Ingress. String values are rendered with `tpl`, so a Traefik middleware reference can follow the release namespace: `traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-<middleware>@kubernetescrd'` (use `{{ include "app.namespace" . }}` to honour `namespaceOverride`).
   annotations:
     # NOTE: prefer `ingressClassName` below over the deprecated
     # `kubernetes.io/ingress.class` annotation, and do not set both. The API
@@ -1128,6 +1128,7 @@ ingress:
   entries:
     # - name: external
     #   labels:
+    #   # Per-entry annotations; string values are rendered with `tpl` like ingress.annotations
     #   annotations:
     #   # Overrides ingress.ingressClassName for this entry only
     #   ingressClassName: nginx

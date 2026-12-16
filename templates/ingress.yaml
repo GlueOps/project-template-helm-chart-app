@@ -22,12 +22,12 @@ metadata:
     {{- include "chart.commonAnnotations" $ | indent 4 }}
     {{- if $.Values.ingress.annotations }}
     {{- range $key, $value := $.Values.ingress.annotations }}
-    {{$key}}: {{$value | quote}}
+    {{$key}}: {{ include "chart.tplValue" (dict "value" $value "root" $) | quote }}
     {{- end }}
     {{- end }}
     {{- if .annotations }}
     {{- range $key, $value := .annotations }}
-    {{$key}}: {{$value | quote}}
+    {{$key}}: {{ include "chart.tplValue" (dict "value" $value "root" $) | quote }}
     {{- end }}
     {{- end }}
 spec:
