@@ -322,7 +322,7 @@ command, add a `job.jobs.<name>` entry with a new name per run and no
 | image.tag | string | `"1.31.9@sha256:08f354a3b44c422021a5c0f5efb3e27f8f90236b5447d3bac4053f5f50ab6760"` | Docker image tag |
 | image.useChartVersionAsTagFallback | bool | `true` | Keep .Chart.Version as final tag fallback when image.tag and appVersion are unset. WARNING: setting this to false causes chart rendering to fail if image.tag and appVersion are both unset. You must provide an explicit tag or appVersion when disabling this fallback. |
 | ingress | object | `{"annotations":null,"enabled":false,"entries":null,"ingressClassName":null,"tls":null}` | Ingress configuration |
-| ingress.annotations | string | `nil` | Annotations for the Ingress |
+| ingress.annotations | string | `nil` | Annotations for the Ingress. String values are rendered with `tpl`, so a Traefik middleware reference can follow the release namespace: `traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-<middleware>@kubernetescrd'` (use `{{ include "app.namespace" . }}` to honour `namespaceOverride`). |
 | ingress.enabled | bool | `false` | Whether to create an Ingress |
 | ingress.entries | string | `nil` | Entries for the Ingress. Each entry renders one Ingress and may override `ingressClassName` and `tls`. |
 | ingress.ingressClassName | string | `nil` | Default `spec.ingressClassName` for every entry below. An entry can override it with its own `ingressClassName`. Leave unset to omit the field. |
