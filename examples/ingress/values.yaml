@@ -58,6 +58,10 @@ ingress:
     # Same routes through Traefik, with its own class and TLS secret
     - name: external-traefik
       ingressClassName: traefik
+      # Annotation values are rendered with tpl, so a Traefik middleware reference can follow
+      # the release namespace instead of hardcoding it (<namespace>-<middleware>@kubernetescrd).
+      annotations:
+        traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-redirect-https@kubernetescrd'
       hosts:
         - hostname: service1-traefik.example.com
           paths:

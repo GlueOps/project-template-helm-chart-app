@@ -3,11 +3,7 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
-  {{- if .Values.persistentVolumeClaim.name }}
-  name: "{{ .Values.persistentVolumeClaim.name }}"
-  {{- else }}
-  name: {{ include "app.name" . }}-pvc
-  {{- end }}
+  name: {{ include "chart.pvcName" . | quote }}
   namespace: {{ include "app.namespace" . }}
   labels:
     {{- include "chart.commonLabels" $ | indent 4 }}

@@ -28,3 +28,57 @@ tests:
       - equal:
           path: spec.resources.requests.storage
           value: 8Gi
+  - it: should render a templated persistentVolumeClaim.name with the release namespace
+    release:
+      namespace: my-ns
+    set:
+      persistentVolumeClaim:
+        enabled: true
+        name: '{{ .Release.Namespace }}-{{ include "app.name" . }}-data'
+        accessMode: ReadWriteOnce
+        storageSize: 8Gi
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: my-ns-example-app-data
+
+  - it: should keep a static persistentVolumeClaim.name unchanged
+    set:
+      persistentVolumeClaim:
+        enabled: true
+        name: example-pvc
+        accessMode: ReadWriteOnce
+        storageSize: 8Gi
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: example-pvc
+
+  - it: should default the name to <appName>-pvc when persistentVolumeClaim.name is unset
+    set:
+      persistentVolumeClaim:
+        enabled: true
+        accessMode: ReadWriteOnce
+        storageSize: 8Gi
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: example-app-pvc
+
+  - it: should fail when persistentVolumeClaim.name renders to an empty string
+    set:
+      emptyName: ""
+      persistentVolumeClaim:
+        enabled: true
+        name: '{{ .Values.emptyName }}'
+        accessMode: ReadWriteOnce
+        storageSize: 8Gi
+    asserts:
+      - failedTemplate:
+          errorPattern: persistentVolumeClaim.name rendered to an empty string for PersistentVolumeClaim of app example-app

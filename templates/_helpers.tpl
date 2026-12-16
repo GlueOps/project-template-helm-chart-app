@@ -646,3 +646,34 @@ with the values path. Call with (dict "field" "<values path>" "items" <list>).
 - {{ toRawJson $s }}
 {{- end }}
 {{- end -}}
+
+{{/*
+Render a scalar value through tpl when it is a string, so values such as Ingress annotation
+values and the PVC name may reference .Release.Namespace or "app.namespace". Non-string kinds
+(bool, int, float) are returned unchanged so their existing quoting is preserved; nil renders
+empty. Call with (dict "value" <scalar> "root" $).
+*/}}
+{{- define "chart.tplValue" -}}
+{{- if kindIs "string" .value -}}
+{{- tpl .value .root -}}
+{{- else if not (kindIs "invalid" .value) -}}
+{{- .value -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Name of the chart-managed PersistentVolumeClaim. persistentVolumeClaim.name is rendered with tpl
+(chart.tplValue) and falls back to <app.name>-pvc. Used by both pvc.yaml (metadata.name) and
+_podTemplate.tpl (volumes[].persistentVolumeClaim.claimName) so the two can never diverge.
+*/}}
+{{- define "chart.pvcName" -}}
+{{- if .Values.persistentVolumeClaim.name -}}
+{{- $name := include "chart.tplValue" (dict "value" .Values.persistentVolumeClaim.name "root" .) | trim -}}
+{{- if not $name -}}
+{{- fail (printf "persistentVolumeClaim.name rendered to an empty string for PersistentVolumeClaim of app %s" (include "app.name" .)) -}}
+{{- end -}}
+{{- $name -}}
+{{- else -}}
+{{- include "app.name" . }}-pvc
+{{- end -}}
+{{- end -}}

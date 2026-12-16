@@ -115,11 +115,7 @@ spec:
   {{- if and (ne .resourceType "statefulSet") .Root.Values.persistentVolumeClaim.enabled }}
   - name: {{ include "app.name" .Root }}-pvc
     persistentVolumeClaim:
-      {{- if .Root.Values.persistentVolumeClaim.name }}
-      claimName: {{ .Root.Values.persistentVolumeClaim.name }}
-      {{- else }}
-      claimName: {{ include "app.name" .Root }}-pvc
-      {{- end }}
+      claimName: {{ include "chart.pvcName" .Root }}
   {{- end }}
   {{- if .volumes }}
   {{- with .volumes }}

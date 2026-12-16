@@ -642,3 +642,115 @@ tests:
           path: spec.tls[0].secretName
           value: RELEASE-NAME-tls
 
+
+  - it: should render the release namespace in a top-level annotation value when templated
+    release:
+      namespace: my-ns
+    set:
+      ingress:
+        enabled: true
+        annotations:
+          traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-redirect-https@kubernetescrd'
+        entries:
+          - name: public
+            hosts:
+              - hostname: service1.example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.annotations["traefik.ingress.kubernetes.io/router.middlewares"]
+          value: my-ns-redirect-https@kubernetescrd
+
+  - it: should render the release namespace in a per-entry annotation value when templated
+    release:
+      namespace: my-ns
+    set:
+      ingress:
+        enabled: true
+        entries:
+          - name: public
+            annotations:
+              traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-{{ include "app.name" . }}-headers@kubernetescrd'
+            hosts:
+              - hostname: service1.example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.annotations["traefik.ingress.kubernetes.io/router.middlewares"]
+          value: my-ns-example-app-headers@kubernetescrd
+
+  - it: should honour namespaceOverride when an annotation value uses app.namespace
+    release:
+      namespace: my-ns
+    set:
+      namespaceOverride: other-ns
+      ingress:
+        enabled: true
+        annotations:
+          traefik.ingress.kubernetes.io/router.middlewares: '{{ include "app.namespace" . }}-redirect-https@kubernetescrd'
+        entries:
+          - name: public
+            hosts:
+              - hostname: service1.example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.namespace
+          value: other-ns
+      - equal:
+          path: metadata.annotations["traefik.ingress.kubernetes.io/router.middlewares"]
+          value: other-ns-redirect-https@kubernetescrd
+
+  - it: should keep non-string annotation values rendering as quoted strings
+    set:
+      ingress:
+        enabled: true
+        annotations:
+          ingress.kubernetes.io/force-ssl-redirect: true
+          nginx.ingress.kubernetes.io/proxy-body-size: 10
+        entries:
+          - name: public
+            annotations:
+              nginx.ingress.kubernetes.io/ssl-redirect: false
+            hosts:
+              - hostname: service1.example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.annotations["ingress.kubernetes.io/force-ssl-redirect"]
+          value: "true"
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/proxy-body-size"]
+          value: "10"
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/ssl-redirect"]
+          value: "false"
+
+  - it: should render a static annotation value unchanged when it contains no template syntax
+    release:
+      namespace: my-ns
+    set:
+      ingress:
+        enabled: true
+        annotations:
+          traefik.ingress.kubernetes.io/router.middlewares: static-ns-redirect-https@kubernetescrd
+          nginx.ingress.kubernetes.io/configuration-snippet: |
+            more_set_headers "X-Var: $host";
+        entries:
+          - name: public
+            hosts:
+              - hostname: service1.example.com
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.annotations["traefik.ingress.kubernetes.io/router.middlewares"]
+          value: static-ns-redirect-https@kubernetescrd
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/configuration-snippet"]
+          value: |
+            more_set_headers "X-Var: $host";

@@ -45,7 +45,8 @@ persistentVolumeClaim:
     "helm.sh/resource-policy": keep
   mountPVC: true
   mountPath: "/mnt/test"
-  name: "example-pvc"
+  # Rendered with tpl: the claim name can follow the app name or the release namespace.
+  name: '{{ include "app.name" . }}-data'
   accessMode: ReadWriteOnce
   storageClass: ""
   storageSize: 8Gi
